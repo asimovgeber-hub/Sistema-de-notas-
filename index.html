@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Notas</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #f5f5f5;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f9f9f9;
+            --text-primary: #333333;
+            --text-secondary: #666666;
+            --text-tertiary: #999999;
+            --border-color: #dddddd;
+            --border-hover: #4CAF50;
+            --accent-primary: #4CAF50;
+            --accent-hover: #45a049;
+            --accent-secondary: #2196F3;
+            --accent-danger: #f44336;
+            --shadow: rgba(0,0,0,0.1);
+            --code-bg: #f5f5f5;
+            --input-bg: #ffffff;
+            --table-header-bg: #f5f5f5;
+        }
+
+        body.dark-mode {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --bg-tertiary: #242424;
+            --text-primary: #e0e0e0;
+            --text-secondary: #b0b0b0;
+            --text-tertiary: #808080;
+            --border-color: #404040;
+            --border-hover: #4CAF50;
+            --accent-primary: #4CAF50;
+            --accent-hover: #45a049;
+            --accent-secondary: #2196F3;
+            --accent-danger: #f44336;
+            --shadow: rgba(0,0,0,0.3);
+            --code-bg: #1e1e1e;
+            --input-bg: #2d2d2d;
+            --table-header-bg: #3a3a3a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Estilos generales para scrollbars */
+        ::-webkit-scrollbar {
+            width: 12px;
+            height: 12px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 6px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-primary);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 15px;
+        }
+
+        /* Gestión de Materias */
+        .materias-header {
+            background: var(--bg-secondary);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px var(--shadow);
+        }
+
+        .materias-list {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .materia-btn {
+            padding: 10px 20px;
+            border: 2px solid var(--border-color);
+            background: var(--bg-secondary);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+            position: relative;
+            color: var(--text-primary);
+        }
+
+        .materia-btn:hover {
+            border-color: var(--border-hover);
+            background: var(--bg-tertiary);
+        }
+
+        .materia-btn.active {
+            background: var(--accent-primary);
+            color: white;
+            border-color: var(--accent-primary);
+        }
+
+        .delete-materia {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: var(--accent-danger);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            display: none;
+        }
+
+        .materia-btn:hover .delete-materia {
+            display: block;
+        }
+
+        .add-materia-form {
+            display: flex;
+            gap: 10px;
+        }
+
+        .add-materia-form input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            background: var(--input-bg);
+            color: var(--text-primary);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background: var(--accent-secondary);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--accent-danger);
+            color: white;
+        }
+
+        /* Pestañas */
+        .tabs {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px var(--shadow);
+        }
+
+        .tab-buttons {
+            display: flex;
+            background: var(--bg-tertiary);
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+            color: var(--text-primary);
+        }
+
+        .tab-btn:hover {
+            background: var(--bg-primary);
+        }
+
+        .tab-btn.active {
+            background: var(--bg-secondary);
+            border-bottom-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        .tab-content {
+            padding: 20px;
+            min-height: 600px;
+            max-height: calc(100vh - 280px);
+            overflow-y: auto;
+        }
+
+        /* Notas PC - BBCode */
+        .bbcode-container {
+            display: grid;
+            gap: 20px;
+            height: calc(100vh - 350px);
+            min-height: 500px;
+            max-height: 800px;
+            transition: grid-template-columns 0.3s ease;
+        }
+
+        .bbcode-container.layout-balanced {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .bbcode-container.layout-editor-large {
+            grid-template-columns: 2fr 1fr;
+        }
+
+        .bbcode-container.layout-preview-large {
+            grid-template-columns: 1fr 2fr;
+        }
+
+        .bbcode-container.layout-editor-only {
+            grid-template-columns: 1fr;
+        }
+
+        .bbcode-container.layout-preview-only {
+            grid-template-columns: 1fr;
+        }
+
+        .bbcode-preview-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            height: 100%;
+        }
+
+        .bbcode-container.layout-editor-only .bbcode-preview-panel {
+            display: none;
+        }
+
+        .bbcode-container.layout-preview-only .bbcode-editor-panel {
+            display: none;
+        }
+
+        .bbcode-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .layout-btn {
+            padding: 8px 15px;
+            border: 2px solid var(--border-color);
+            background: var(--bg-secondary);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--text-primary);
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .layout-btn:hover {
+            border-color: var(--accent-primary);
+            background: var(--bg-tertiary);
+        }
+
+        .layout-btn.active {
+            background: var(--accent-primary);
+            color: white;
+            border-color: var(--accent-primary);
+        }
+
+        .layout-icon {
+            font-size: 16px;
+        }
+
+        .bbcode-editor-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .bbcode-toolbar {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            padding: 10px;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+
+        .toolbar-btn {
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            color: var(--text-primary);
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .toolbar-btn:hover {
+            background: var(--bg-primary);
+            border-color: var(--accent-primary);
+            transform: translateY(-1px);
+        }
+
+        .toolbar-btn:active {
+            transform: translateY(0);
+        }
+
+        .bbcode-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: none;
+            overflow-y: scroll !important;
+            overflow-x: auto;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            height: 100%;
+            min-height: 0;
+        }
+
+        .bbcode-preview {
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            padding: 15px;
+            overflow-y: scroll !important;
+            overflow-x: auto;
+            background: var(--bg-secondary);
+            height: 100%;
+            color: var(--text-primary);
+        }
+
+        /* Estilos para las barras de scroll */
+        .bbcode-input::-webkit-scrollbar,
+        .bbcode-preview::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        .bbcode-input::-webkit-scrollbar-track,
+        .bbcode-preview::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+            border-radius: 5px;
+        }
+
+        .bbcode-input::-webkit-scrollbar-thumb,
+        .bbcode-preview::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 5px;
+        }
+
+        .bbcode-input::-webkit-scrollbar-thumb:hover,
+        .bbcode-preview::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-primary);
+        }
+
+        .commands-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .commands-content {
+            background: var(--bg-secondary);
+            padding: 30px;
+            border-radius: 8px;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            color: var(--text-primary);
+        }
+
+        .commands-content::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .commands-content::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+        }
+
+        .commands-content::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        .commands-content::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-primary);
+        }
+
+        .commands-content h3 {
+            margin-bottom: 15px;
+            color: var(--accent-primary);
+        }
+
+        .command-item {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .command-item code {
+            background: var(--code-bg);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+            color: var(--text-primary);
+        }
+
+        /* Notas Tablet */
+        .upload-area {
+            border: 3px dashed var(--border-color);
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: var(--bg-secondary);
+        }
+
+        .upload-area:hover {
+            border-color: var(--border-hover);
+            background: var(--bg-tertiary);
+        }
+
+        .files-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            max-height: calc(100vh - 450px);
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .file-card {
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            background: var(--bg-secondary);
+            position: relative;
+            transition: transform 0.2s;
+        }
+
+        .file-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-primary);
+        }
+
+        .file-card img {
+            max-width: 100%;
+            max-height: 150px;
+            border-radius: 4px;
+        }
+
+        .file-card .pdf-icon {
+            font-size: 60px;
+            color: var(--accent-danger);
+        }
+
+        .file-card .file-name {
+            margin-top: 10px;
+            font-size: 12px;
+            word-break: break-word;
+            color: var(--text-secondary);
+        }
+
+        .delete-file {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: var(--accent-danger);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        /* Tareas */
+        .tasks-container {
+            max-width: 800px;
+            max-height: calc(100vh - 400px);
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .add-task-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .add-task-form input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--input-bg);
+            color: var(--text-primary);
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+
+        .task-item.completed {
+            opacity: 0.6;
+            text-decoration: line-through;
+        }
+
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .task-text {
+            flex: 1;
+        }
+
+        .delete-task {
+            background: var(--accent-danger);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        /* Fórmulas */
+        .formulas-container {
+            max-width: 900px;
+            max-height: calc(100vh - 350px);
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .add-formula-section {
+            background: var(--bg-tertiary);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .formula-input-group {
+            margin-bottom: 15px;
+        }
+
+        .formula-input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .formula-input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            font-family: monospace;
+            background: var(--input-bg);
+            color: var(--text-primary);
+        }
+
+        .formula-preview {
+            background: var(--bg-secondary);
+            padding: 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            margin-top: 10px;
+            min-height: 60px;
+        }
+
+        .formulas-list {
+            display: grid;
+            gap: 15px;
+            max-height: calc(100vh - 600px);
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .formula-card {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            position: relative;
+        }
+
+        .formula-card .formula-content {
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .formula-card .formula-image {
+            max-width: 100%;
+            max-height: 200px;
+        }
+
+        .formula-card .delete-formula {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--accent-danger);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .file-upload-btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: var(--accent-secondary);
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .file-upload-btn input {
+            display: none;
+        }
+
+        /* Toggle de Modo Oscuro */
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .theme-toggle-btn {
+            padding: 10px 20px;
+            border: 2px solid var(--border-color);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 8px var(--shadow);
+            transition: all 0.3s;
+        }
+
+        .theme-toggle-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .theme-icon {
+            font-size: 18px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .no-content {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-tertiary);
+        }
+
+        /* Sistema de Navegación */
+        .nav-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            padding: 10px;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+
+        .nav-btn {
+            padding: 8px 15px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background: var(--bg-primary);
+        }
+
+        .nav-location {
+            flex: 1;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        /* Modal para ver archivos */
+        .file-viewer-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            padding: 20px;
+        }
+
+        .file-viewer-content {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            max-width: 95%;
+            max-height: 95%;
+            overflow: auto;
+            position: relative;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+
+        .file-viewer-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--accent-danger);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 24px;
+            cursor: pointer;
+            z-index: 10;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .file-viewer-close:hover {
+            background: #d32f2f;
+        }
+
+        .file-viewer-image {
+            max-width: 100%;
+            max-height: 90vh;
+            display: block;
+            border-radius: 8px;
+        }
+
+        .file-viewer-pdf {
+            width: 90vw;
+            height: 90vh;
+            border: none;
+            border-radius: 8px;
+        }
+
+        /* BBCode preview styles */
+        .bbcode-preview table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 10px 0;
+        }
+
+        .bbcode-preview td, .bbcode-preview th {
+            border: 1px solid var(--border-color);
+            padding: 8px;
+        }
+
+        .bbcode-preview th {
+            background: var(--table-header-bg);
+        }
+
+        .bbcode-preview pre {
+            background: var(--code-bg);
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+
+        .bbcode-preview blockquote {
+            border-left: 4px solid var(--accent-primary);
+            padding-left: 15px;
+            margin: 10px 0;
+            color: var(--text-secondary);
+        }
+
+        .bbcode-preview a {
+            color: var(--accent-secondary);
+            text-decoration: none;
+        }
+
+        .bbcode-preview a:hover {
+            text-decoration: underline;
+        }
+
+        .bbcode-preview img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+            margin: 10px 0;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Utilidades para almacenamiento
+        const storage = {
+            get: (key, defaultValue = null) => {
+                try {
+                    const item = localStorage.getItem(key);
+                    return item ? JSON.parse(item) : defaultValue;
+                } catch {
+                    return defaultValue;
+                }
+            },
+            set: (key, value) => {
+                localStorage.setItem(key, JSON.stringify(value));
+            }
+        };
+
+        // Parser BBCode
+        const parseBBCode = (text) => {
+            if (!text) return '';
+            
+            let html = text;
+            
+            // Negrita
+            html = html.replace(/\[b\](.*?)\[\/b\]/gi, '<strong>$1</strong>');
+            // Cursiva
+            html = html.replace(/\[i\](.*?)\[\/i\]/gi, '<em>$1</em>');
+            // Subrayado
+            html = html.replace(/\[u\](.*?)\[\/u\]/gi, '<u>$1</u>');
+            // Tachado
+            html = html.replace(/\[s\](.*?)\[\/s\]/gi, '<s>$1</s>');
+            // Color
+            html = html.replace(/\[color=(.*?)\](.*?)\[\/color\]/gi, '<span style="color:$1">$2</span>');
+            // Tamaño
+            html = html.replace(/\[size=(\d+)\](.*?)\[\/size\]/gi, '<span style="font-size:$1px">$2</span>');
+            // Enlaces
+            html = html.replace(/\[url=(.*?)\](.*?)\[\/url\]/gi, '<a href="$1" target="_blank">$2</a>');
+            html = html.replace(/\[url\](.*?)\[\/url\]/gi, '<a href="$1" target="_blank">$1</a>');
+            // Imágenes (mejor manejo de base64)
+            html = html.replace(/\[img\]([\s\S]*?)\[\/img\]/gi, '<img src="$1" style="max-width:100%;border-radius:4px;"/>');
+            html = html.replace(/\[img=(.*?)x(.*?)\]([\s\S]*?)\[\/img\]/gi, '<img src="$3" width="$1" height="$2" style="max-width:100%;border-radius:4px;"/>');
+            // Listas
+            html = html.replace(/\[list\](.*?)\[\/list\]/gis, '<ul>$1</ul>');
+            html = html.replace(/\[\*\](.*?)(?=\[\*\]|\[\/list\]|$)/gi, '<li>$1</li>');
+            // Código
+            html = html.replace(/\[code\](.*?)\[\/code\]/gis, '<pre style="background:#f5f5f5;padding:10px;border-radius:4px;overflow-x:auto;"><code>$1</code></pre>');
+            // Quote
+            html = html.replace(/\[quote\](.*?)\[\/quote\]/gis, '<blockquote style="border-left:4px solid #4CAF50;padding-left:15px;margin:10px 0;color:#666;">$1</blockquote>');
+            // Centro
+            html = html.replace(/\[center\](.*?)\[\/center\]/gi, '<div style="text-align:center">$1</div>');
+            // Títulos
+            html = html.replace(/\[h1\](.*?)\[\/h1\]/gi, '<h1>$1</h1>');
+            html = html.replace(/\[h2\](.*?)\[\/h2\]/gi, '<h2>$1</h2>');
+            html = html.replace(/\[h3\](.*?)\[\/h3\]/gi, '<h3>$1</h3>');
+            // Tabla simple
+            html = html.replace(/\[table\](.*?)\[\/table\]/gis, '<table style="border-collapse:collapse;width:100%;margin:10px 0;">$1</table>');
+            html = html.replace(/\[tr\](.*?)\[\/tr\]/gis, '<tr>$1</tr>');
+            html = html.replace(/\[td\](.*?)\[\/td\]/gis, '<td style="border:1px solid #ddd;padding:8px;">$1</td>');
+            html = html.replace(/\[th\](.*?)\[\/th\]/gis, '<th style="border:1px solid #ddd;padding:8px;background:#f5f5f5;">$1</th>');
+            // Saltos de línea
+            html = html.replace(/\n/g, '<br/>');
+            
+            return html;
+        };
+
+        function App() {
+            const [materias, setMaterias] = useState(() => storage.get('materias', []));
+            const [selectedMateria, setSelectedMateria] = useState(null);
+            const [activeTab, setActiveTab] = useState('notasPC');
+            const [newMateriaName, setNewMateriaName] = useState('');
+            const [showCommands, setShowCommands] = useState(false);
+            const [darkMode, setDarkMode] = useState(() => storage.get('darkMode', false));
+
+            // Sistema de navegación
+            const [history, setHistory] = useState([]);
+            const [historyIndex, setHistoryIndex] = useState(-1);
+
+            // Estados para cada pestaña
+            const [notasPC, setNotasPC] = useState(() => storage.get('notasPC', {}));
+            const [notasTablet, setNotasTablet] = useState(() => storage.get('notasTablet', {}));
+            const [tareas, setTareas] = useState(() => storage.get('tareas', {}));
+            const [formulas, setFormulas] = useState(() => storage.get('formulas', {}));
+
+            // Aplicar modo oscuro
+            useEffect(() => {
+                if (darkMode) {
+                    document.body.classList.add('dark-mode');
+                } else {
+                    document.body.classList.remove('dark-mode');
+                }
+                storage.set('darkMode', darkMode);
+            }, [darkMode]);
+
+            const toggleDarkMode = () => {
+                setDarkMode(!darkMode);
+            };
+
+            // Guardar en localStorage cuando cambian los datos
+            useEffect(() => {
+                storage.set('materias', materias);
+            }, [materias]);
+
+            useEffect(() => {
+                storage.set('notasPC', notasPC);
+            }, [notasPC]);
+
+            useEffect(() => {
+                storage.set('notasTablet', notasTablet);
+            }, [notasTablet]);
+
+            useEffect(() => {
+                storage.set('tareas', tareas);
+            }, [tareas]);
+
+            useEffect(() => {
+                storage.set('formulas', formulas);
+            }, [formulas]);
+
+            // Agregar a historial cuando cambia materia o pestaña
+            const addToHistory = (materia, tab) => {
+                const newEntry = { materia, tab };
+                const newHistory = history.slice(0, historyIndex + 1);
+                newHistory.push(newEntry);
+                setHistory(newHistory);
+                setHistoryIndex(newHistory.length - 1);
+            };
+
+            const navigateBack = () => {
+                if (historyIndex > 0) {
+                    const newIndex = historyIndex - 1;
+                    const entry = history[newIndex];
+                    setHistoryIndex(newIndex);
+                    setSelectedMateria(entry.materia);
+                    setActiveTab(entry.tab);
+                }
+            };
+
+            const navigateForward = () => {
+                if (historyIndex < history.length - 1) {
+                    const newIndex = historyIndex + 1;
+                    const entry = history[newIndex];
+                    setHistoryIndex(newIndex);
+                    setSelectedMateria(entry.materia);
+                    setActiveTab(entry.tab);
+                }
+            };
+
+            const selectMateria = (materia) => {
+                setSelectedMateria(materia);
+                addToHistory(materia, activeTab);
+            };
+
+            const selectTab = (tab) => {
+                setActiveTab(tab);
+                if (selectedMateria) {
+                    addToHistory(selectedMateria, tab);
+                }
+            };
+
+            const addMateria = () => {
+                if (newMateriaName.trim()) {
+                    const newMateria = {
+                        id: Date.now().toString(),
+                        name: newMateriaName.trim()
+                    };
+                    setMaterias([...materias, newMateria]);
+                    setNewMateriaName('');
+                }
+            };
+
+            const deleteMateria = (id) => {
+                if (confirm('¿Estás seguro de eliminar esta materia?')) {
+                    setMaterias(materias.filter(m => m.id !== id));
+                    if (selectedMateria?.id === id) {
+                        setSelectedMateria(null);
+                    }
+                }
+            };
+
+            const getCurrentData = () => {
+                if (!selectedMateria) return null;
+                
+                switch(activeTab) {
+                    case 'notasPC':
+                        return notasPC[selectedMateria.id] || '';
+                    case 'notasTablet':
+                        return notasTablet[selectedMateria.id] || [];
+                    case 'tareas':
+                        return tareas[selectedMateria.id] || [];
+                    case 'formulas':
+                        return formulas[selectedMateria.id] || [];
+                    default:
+                        return null;
+                }
+            };
+
+            const updateData = (data) => {
+                if (!selectedMateria) return;
+                
+                switch(activeTab) {
+                    case 'notasPC':
+                        setNotasPC({...notasPC, [selectedMateria.id]: data});
+                        break;
+                    case 'notasTablet':
+                        setNotasTablet({...notasTablet, [selectedMateria.id]: data});
+                        break;
+                    case 'tareas':
+                        setTareas({...tareas, [selectedMateria.id]: data});
+                        break;
+                    case 'formulas':
+                        setFormulas({...formulas, [selectedMateria.id]: data});
+                        break;
+                }
+            };
+
+            return (
+                <div className="container">
+                    <div className="theme-toggle">
+                        <button className="theme-toggle-btn" onClick={toggleDarkMode}>
+                            <span className="theme-icon">{darkMode ? '☀️' : '🌙'}</span>
+                            {darkMode ? 'Modo Claro' : 'Modo Oscuro'}
+                        </button>
+                    </div>
+
+                    <div className="materias-header">
+                        <div className="materias-list">
+                            {materias.map(materia => (
+                                <button
+                                    key={materia.id}
+                                    className={`materia-btn ${selectedMateria?.id === materia.id ? 'active' : ''}`}
+                                    onClick={() => selectMateria(materia)}
+                                >
+                                    {materia.name}
+                                    <button
+                                        className="delete-materia"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            deleteMateria(materia.id);
+                                        }}
+                                    >
+                                        ×
+                                    </button>
+                                </button>
+                            ))}
+                        </div>
+                        <div className="add-materia-form">
+                            <input
+                                type="text"
+                                placeholder="Nombre de la materia"
+                                value={newMateriaName}
+                                onChange={(e) => setNewMateriaName(e.target.value)}
+                                onKeyPress={(e) => e.key === 'Enter' && addMateria()}
+                            />
+                            <button className="btn btn-primary" onClick={addMateria}>
+                                Agregar Materia
+                            </button>
+                        </div>
+                    </div>
+
+                    {selectedMateria && (
+                        <>
+                            <div className="nav-controls">
+                                <button 
+                                    className="nav-btn" 
+                                    onClick={navigateBack}
+                                    disabled={historyIndex <= 0}
+                                >
+                                    ← Atrás
+                                </button>
+                                <button 
+                                    className="nav-btn" 
+                                    onClick={navigateForward}
+                                    disabled={historyIndex >= history.length - 1}
+                                >
+                                    Adelante →
+                                </button>
+                                <div className="nav-location">
+                                    📍 {selectedMateria.name} / {activeTab === 'notasPC' ? 'Notas PC' : activeTab === 'notasTablet' ? 'Notas Tablet' : activeTab === 'tareas' ? 'Tareas' : 'Fórmulas'}
+                                </div>
+                            </div>
+
+                            <div className="tabs">
+                                <div className="tab-buttons">
+                                    <button
+                                        className={`tab-btn ${activeTab === 'notasPC' ? 'active' : ''}`}
+                                        onClick={() => selectTab('notasPC')}
+                                    >
+                                        Notas PC
+                                    </button>
+                                    <button
+                                        className={`tab-btn ${activeTab === 'notasTablet' ? 'active' : ''}`}
+                                        onClick={() => selectTab('notasTablet')}
+                                    >
+                                        Notas Tablet
+                                    </button>
+                                    <button
+                                        className={`tab-btn ${activeTab === 'tareas' ? 'active' : ''}`}
+                                        onClick={() => selectTab('tareas')}
+                                    >
+                                        Tareas por Hacer
+                                    </button>
+                                    <button
+                                        className={`tab-btn ${activeTab === 'formulas' ? 'active' : ''}`}
+                                        onClick={() => selectTab('formulas')}
+                                    >
+                                        Fórmulas
+                                    </button>
+                                </div>
+
+                                <div className="tab-content">
+                                    {activeTab === 'notasPC' && (
+                                        <NotasPC
+                                            data={getCurrentData()}
+                                            updateData={updateData}
+                                            showCommands={showCommands}
+                                            setShowCommands={setShowCommands}
+                                        />
+                                    )}
+                                    {activeTab === 'notasTablet' && (
+                                        <NotasTablet
+                                            data={getCurrentData()}
+                                            updateData={updateData}
+                                        />
+                                    )}
+                                    {activeTab === 'tareas' && (
+                                        <Tareas
+                                            data={getCurrentData()}
+                                            updateData={updateData}
+                                        />
+                                    )}
+                                    {activeTab === 'formulas' && (
+                                        <Formulas
+                                            data={getCurrentData()}
+                                            updateData={updateData}
+                                        />
+                                    )}
+                                </div>
+                            </div>
+                        </>
+                    )}
+
+                    {!selectedMateria && (
+                        <div className="no-content">
+                            <h2>Selecciona o crea una materia para comenzar</h2>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // Componente Notas PC
+        function NotasPC({ data, updateData, showCommands, setShowCommands }) {
+            const [bbcode, setBbcode] = useState(data || '');
+            const [layout, setLayout] = useState('balanced'); // balanced, editor-large, preview-large, editor-only, preview-only
+            const imageInputRef = useRef(null);
+
+            useEffect(() => {
+                setBbcode(data || '');
+            }, [data]);
+
+            const handleChange = (value) => {
+                setBbcode(value);
+                updateData(value);
+            };
+
+            const insertTag = (openTag, closeTag = '') => {
+                const textarea = document.getElementById('bbcode-input');
+                const start = textarea.selectionStart;
+                const end = textarea.selectionEnd;
+                const selectedText = bbcode.substring(start, end);
+                const before = bbcode.substring(0, start);
+                const after = bbcode.substring(end);
+                
+                const newText = before + openTag + selectedText + closeTag + after;
+                handleChange(newText);
+                
+                setTimeout(() => {
+                    textarea.focus();
+                    textarea.setSelectionRange(start + openTag.length, start + openTag.length + selectedText.length);
+                }, 0);
+            };
+
+            const handleImageUpload = (e) => {
+                const file = e.target.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        const imageData = event.target.result;
+                        insertTag(`[img]${imageData}[/img]`, '');
+                    };
+                    reader.readAsDataURL(file);
+                }
+                // Reset input
+                if (e.target) {
+                    e.target.value = '';
+                }
+            };
+
+            const triggerImageUpload = () => {
+                if (imageInputRef.current) {
+                    imageInputRef.current.click();
+                }
+            };
+
+            return (
+                <>
+                    <div className="bbcode-controls">
+                        <button className="btn btn-secondary" onClick={() => setShowCommands(true)}>
+                            📖 Ver Comandos BBCode
+                        </button>
+                        
+                        <div style={{marginLeft: 'auto', display: 'flex', gap: '8px', flexWrap: 'wrap'}}>
+                            <button 
+                                className={`layout-btn ${layout === 'editor-only' ? 'active' : ''}`}
+                                onClick={() => setLayout('editor-only')}
+                                title="Solo Editor"
+                            >
+                                <span className="layout-icon">📝</span>
+                                Solo Editor
+                            </button>
+                            <button 
+                                className={`layout-btn ${layout === 'editor-large' ? 'active' : ''}`}
+                                onClick={() => setLayout('editor-large')}
+                                title="Editor Grande"
+                            >
+                                <span className="layout-icon">📊</span>
+                                Editor +
+                            </button>
+                            <button 
+                                className={`layout-btn ${layout === 'balanced' ? 'active' : ''}`}
+                                onClick={() => setLayout('balanced')}
+                                title="Balanceado"
+                            >
+                                <span className="layout-icon">⚖️</span>
+                                50/50
+                            </button>
+                            <button 
+                                className={`layout-btn ${layout === 'preview-large' ? 'active' : ''}`}
+                                onClick={() => setLayout('preview-large')}
+                                title="Vista Previa Grande"
+                            >
+                                <span className="layout-icon">👁️</span>
+                                Preview +
+                            </button>
+                            <button 
+                                className={`layout-btn ${layout === 'preview-only' ? 'active' : ''}`}
+                                onClick={() => setLayout('preview-only')}
+                                title="Solo Vista Previa"
+                            >
+                                <span className="layout-icon">🖥️</span>
+                                Solo Preview
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className={`bbcode-container layout-${layout}`}>
+                        <div className="bbcode-editor-panel">
+                            <div className="bbcode-toolbar">
+                                <button className="toolbar-btn" onClick={() => insertTag('[b]', '[/b]')} title="Negrita">
+                                    <strong>B</strong>
+                                </button>
+                                <button className="toolbar-btn" onClick={() => insertTag('[i]', '[/i]')} title="Cursiva">
+                                    <em>I</em>
+                                </button>
+                                <button className="toolbar-btn" onClick={() => insertTag('[u]', '[/u]')} title="Subrayado">
+                                    <u>U</u>
+                                </button>
+                                <button className="toolbar-btn" onClick={() => insertTag('[s]', '[/s]')} title="Tachado">
+                                    <s>S</s>
+                                </button>
+                                <button className="toolbar-btn" onClick={() => insertTag('[h1]', '[/h1]')}>
+                                    H1
+                                </button>
+                                <button className="toolbar-btn" onClick={() => insertTag('[h2]', '[/h2]')}>
+                                    H2
+                                </button>
+                                <button className="toolbar-btn" onClick={() => insertTag('[list]\n[*]', '\n[/list]')}>
+                                    Lista
+                                </button>
+                                <button className="toolbar-btn" onClick={() => insertTag('[code]', '[/code]')}>
+                                    Código
+                                </button>
+                                <button className="toolbar-btn" onClick={() => insertTag('[quote]', '[/quote]')}>
+                                    Cita
+                                </button>
+                                <button className="toolbar-btn" onClick={() => insertTag('[center]', '[/center]')}>
+                                    Centro
+                                </button>
+                                <button className="toolbar-btn" onClick={() => insertTag('[table]\n[tr]\n[th]Encabezado[/th]\n[/tr]\n[tr]\n[td]Dato[/td]\n[/tr]\n[/table]', '')}>
+                                    Tabla
+                                </button>
+                                <button className="toolbar-btn" onClick={triggerImageUpload} title="Subir imagen desde computador">
+                                    📁 Imagen
+                                </button>
+                                <button className="toolbar-btn" onClick={() => {
+                                    const url = prompt('URL de la imagen:');
+                                    if (url) insertTag(`[img]${url}[/img]`, '');
+                                }} title="Insertar imagen por URL">
+                                    🔗 URL
+                                </button>
+                                <input
+                                    ref={imageInputRef}
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={handleImageUpload}
+                                    style={{display: 'none'}}
+                                />
+                            </div>
+                            
+                            <textarea
+                                id="bbcode-input"
+                                className="bbcode-input"
+                                value={bbcode}
+                                onChange={(e) => handleChange(e.target.value)}
+                                placeholder="Escribe tus notas en BBCode aquí..."
+                            />
+                        </div>
+
+                        <div className="bbcode-preview-panel">
+                            <h3 style={{marginBottom: '10px', color: 'var(--accent-primary)', flexShrink: 0}}>Vista Previa</h3>
+                            <div 
+                                className="bbcode-preview"
+                                dangerouslySetInnerHTML={{__html: parseBBCode(bbcode)}}
+                            />
+                        </div>
+                    </div>
+
+                    {showCommands && (
+                        <div className="commands-modal" onClick={() => setShowCommands(false)}>
+                            <div className="commands-content" onClick={(e) => e.stopPropagation()}>
+                                <h3>Comandos BBCode</h3>
+                                <div className="command-item">
+                                    <code>[b]texto[/b]</code> - <strong>Negrita</strong>
+                                </div>
+                                <div className="command-item">
+                                    <code>[i]texto[/i]</code> - <em>Cursiva</em>
+                                </div>
+                                <div className="command-item">
+                                    <code>[u]texto[/u]</code> - <u>Subrayado</u>
+                                </div>
+                                <div className="command-item">
+                                    <code>[s]texto[/s]</code> - <s>Tachado</s>
+                                </div>
+                                <div className="command-item">
+                                    <code>[color=red]texto[/color]</code> - Color de texto
+                                </div>
+                                <div className="command-item">
+                                    <code>[size=20]texto[/size]</code> - Tamaño de texto
+                                </div>
+                                <div className="command-item">
+                                    <code>[h1]Título 1[/h1]</code> - Título nivel 1
+                                </div>
+                                <div className="command-item">
+                                    <code>[h2]Título 2[/h2]</code> - Título nivel 2
+                                </div>
+                                <div className="command-item">
+                                    <code>[h3]Título 3[/h3]</code> - Título nivel 3
+                                </div>
+                                <div className="command-item">
+                                    <code>[url=http://ejemplo.com]Enlace[/url]</code> - Enlace con texto
+                                </div>
+                                <div className="command-item">
+                                    <code>[url]http://ejemplo.com[/url]</code> - Enlace directo
+                                </div>
+                                <div className="command-item">
+                                    <code>[img]url-imagen[/img]</code> - Insertar imagen por URL
+                                </div>
+                                <div className="command-item">
+                                    <code>[img=300x200]url[/img]</code> - Imagen con dimensiones
+                                </div>
+                                <div className="command-item">
+                                    <strong>💡 Imágenes:</strong> Usa el botón "📁 Imagen" en la barra de herramientas para subir desde tu computador, o "🔗 URL" para insertar desde internet
+                                </div>
+                                <div className="command-item">
+                                    <code>[list][*]Item 1[*]Item 2[/list]</code> - Lista
+                                </div>
+                                <div className="command-item">
+                                    <code>[code]código[/code]</code> - Bloque de código
+                                </div>
+                                <div className="command-item">
+                                    <code>[quote]cita[/quote]</code> - Cita
+                                </div>
+                                <div className="command-item">
+                                    <code>[center]texto[/center]</code> - Texto centrado
+                                </div>
+                                <div className="command-item">
+                                    <code>[table][tr][th]Encabezado[/th][/tr][tr][td]Dato[/td][/tr][/table]</code> - Tabla
+                                </div>
+                                <button className="btn btn-primary" onClick={() => setShowCommands(false)} style={{marginTop: '20px'}}>
+                                    Cerrar
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </>
+            );
+        }
+
+        // Componente Notas Tablet
+        function NotasTablet({ data, updateData }) {
+            const [files, setFiles] = useState(data || []);
+            const [viewingFile, setViewingFile] = useState(null);
+            const fileInputRef = React.useRef(null);
+
+            useEffect(() => {
+                setFiles(data || []);
+            }, [data]);
+
+            const handleFileUpload = (e) => {
+                const uploadedFiles = Array.from(e.target.files);
+                
+                uploadedFiles.forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        const newFile = {
+                            id: Date.now() + Math.random(),
+                            name: file.name,
+                            type: file.type,
+                            data: event.target.result
+                        };
+                        
+                        setFiles(prevFiles => {
+                            const updatedFiles = [...prevFiles, newFile];
+                            updateData(updatedFiles);
+                            return updatedFiles;
+                        });
+                    };
+                    reader.readAsDataURL(file);
+                });
+                
+                // Reset input
+                if (e.target) {
+                    e.target.value = '';
+                }
+            };
+
+            const deleteFile = (id) => {
+                const updatedFiles = files.filter(f => f.id !== id);
+                setFiles(updatedFiles);
+                updateData(updatedFiles);
+            };
+
+            const openFile = (file) => {
+                setViewingFile(file);
+            };
+
+            const handleUploadClick = () => {
+                if (fileInputRef.current) {
+                    fileInputRef.current.click();
+                }
+            };
+
+            return (
+                <div>
+                    <div className="upload-area" onClick={handleUploadClick}>
+                        <h3>📁 Subir Archivos</h3>
+                        <p>Click aquí para subir archivos (PNG, JPG, PDF)</p>
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            multiple
+                            accept="image/*,.pdf"
+                            onChange={handleFileUpload}
+                            style={{display: 'none'}}
+                        />
+                    </div>
+
+                    {files.length > 0 && (
+                        <div className="files-grid">
+                            {files.map(file => (
+                                <div key={file.id} className="file-card" onClick={() => openFile(file)} style={{cursor: 'pointer'}}>
+                                    <button className="delete-file" onClick={(e) => {
+                                        e.stopPropagation();
+                                        deleteFile(file.id);
+                                    }}>
+                                        ×
+                                    </button>
+                                    {file.type.startsWith('image/') ? (
+                                        <img src={file.data} alt={file.name} />
+                                    ) : file.type === 'application/pdf' ? (
+                                        <div>
+                                            <div className="pdf-icon">📄</div>
+                                            <p style={{marginTop: '10px', fontSize: '12px'}}>Click para ver</p>
+                                        </div>
+                                    ) : null}
+                                    <div className="file-name">{file.name}</div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    {files.length === 0 && (
+                        <div className="no-content">
+                            <p>No hay archivos subidos</p>
+                        </div>
+                    )}
+
+                    {viewingFile && (
+                        <div className="file-viewer-modal" onClick={() => setViewingFile(null)}>
+                            <div className="file-viewer-content" onClick={(e) => e.stopPropagation()}>
+                                <button className="file-viewer-close" onClick={() => setViewingFile(null)}>
+                                    ×
+                                </button>
+                                {viewingFile.type.startsWith('image/') ? (
+                                    <div style={{padding: '20px'}}>
+                                        <img src={viewingFile.data} alt={viewingFile.name} className="file-viewer-image" />
+                                    </div>
+                                ) : viewingFile.type === 'application/pdf' ? (
+                                    <iframe 
+                                        src={viewingFile.data} 
+                                        className="file-viewer-pdf" 
+                                        title={viewingFile.name}
+                                        style={{display: 'block'}}
+                                    />
+                                ) : null}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // Componente Tareas
+        function Tareas({ data, updateData }) {
+            const [tasks, setTasks] = useState(data || []);
+            const [newTask, setNewTask] = useState('');
+
+            useEffect(() => {
+                setTasks(data || []);
+            }, [data]);
+
+            const addTask = () => {
+                if (newTask.trim()) {
+                    const task = {
+                        id: Date.now(),
+                        text: newTask.trim(),
+                        completed: false
+                    };
+                    const updatedTasks = [...tasks, task];
+                    setTasks(updatedTasks);
+                    updateData(updatedTasks);
+                    setNewTask('');
+                }
+            };
+
+            const toggleTask = (id) => {
+                const updatedTasks = tasks.map(task =>
+                    task.id === id ? {...task, completed: !task.completed} : task
+                );
+                setTasks(updatedTasks);
+                updateData(updatedTasks);
+            };
+
+            const deleteTask = (id) => {
+                const updatedTasks = tasks.filter(task => task.id !== id);
+                setTasks(updatedTasks);
+                updateData(updatedTasks);
+            };
+
+            return (
+                <div className="tasks-container">
+                    <div className="add-task-form">
+                        <input
+                            type="text"
+                            placeholder="Nueva tarea..."
+                            value={newTask}
+                            onChange={(e) => setNewTask(e.target.value)}
+                            onKeyPress={(e) => e.key === 'Enter' && addTask()}
+                        />
+                        <button className="btn btn-primary" onClick={addTask}>
+                            Agregar
+                        </button>
+                    </div>
+
+                    <div>
+                        {tasks.map(task => (
+                            <div key={task.id} className={`task-item ${task.completed ? 'completed' : ''}`}>
+                                <input
+                                    type="checkbox"
+                                    className="task-checkbox"
+                                    checked={task.completed}
+                                    onChange={() => toggleTask(task.id)}
+                                />
+                                <span className="task-text">{task.text}</span>
+                                <button className="delete-task" onClick={() => deleteTask(task.id)}>
+                                    Eliminar
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+
+                    {tasks.length === 0 && (
+                        <div className="no-content">
+                            <p>No hay tareas pendientes</p>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // Componente Fórmulas
+        function Formulas({ data, updateData }) {
+            const [formulas, setFormulas] = useState(data || []);
+            const [newFormula, setNewFormula] = useState('');
+            const [formulaTitle, setFormulaTitle] = useState('');
+            const [katexReady, setKatexReady] = useState(false);
+
+            useEffect(() => {
+                setFormulas(data || []);
+            }, [data]);
+
+            useEffect(() => {
+                // Verificar si KaTeX está disponible
+                if (typeof window.katex !== 'undefined') {
+                    setKatexReady(true);
+                } else {
+                    const checkKatex = setInterval(() => {
+                        if (typeof window.katex !== 'undefined') {
+                            setKatexReady(true);
+                            clearInterval(checkKatex);
+                        }
+                    }, 100);
+                    
+                    setTimeout(() => clearInterval(checkKatex), 5000);
+                }
+            }, []);
+
+            const addFormula = () => {
+                if (newFormula.trim()) {
+                    const formula = {
+                        id: Date.now(),
+                        title: formulaTitle.trim() || 'Sin título',
+                        latex: newFormula.trim(),
+                        type: 'latex'
+                    };
+                    const updatedFormulas = [...formulas, formula];
+                    setFormulas(updatedFormulas);
+                    updateData(updatedFormulas);
+                    setNewFormula('');
+                    setFormulaTitle('');
+                }
+            };
+
+            const addFormulaImage = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        const formula = {
+                            id: Date.now(),
+                            title: formulaTitle.trim() || 'Sin título',
+                            image: event.target.result,
+                            type: 'image'
+                        };
+                        const updatedFormulas = [...formulas, formula];
+                        setFormulas(updatedFormulas);
+                        updateData(updatedFormulas);
+                        setFormulaTitle('');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const deleteFormula = (id) => {
+                const updatedFormulas = formulas.filter(f => f.id !== id);
+                setFormulas(updatedFormulas);
+                updateData(updatedFormulas);
+            };
+
+            const renderLatex = (latex) => {
+                if (!katexReady) {
+                    return <div style={{color: '#999'}}>Cargando renderizador matemático...</div>;
+                }
+                
+                try {
+                    const html = window.katex.renderToString(latex, {
+                        throwOnError: false,
+                        displayMode: true,
+                        strict: false
+                    });
+                    return <div dangerouslySetInnerHTML={{__html: html}} />;
+                } catch (e) {
+                    return <div style={{color: '#f44336', padding: '10px', background: '#ffebee', borderRadius: '4px'}}>
+                        Error: {e.message}
+                    </div>;
+                }
+            };
+
+            return (
+                <div className="formulas-container">
+                    <div className="add-formula-section">
+                        <h3 style={{marginBottom: '15px'}}>Agregar Fórmula</h3>
+                        
+                        <div className="formula-input-group">
+                            <label>Título (opcional):</label>
+                            <input
+                                type="text"
+                                className="formula-input"
+                                value={formulaTitle}
+                                onChange={(e) => setFormulaTitle(e.target.value)}
+                                placeholder="Ej: Teorema de Pitágoras"
+                            />
+                        </div>
+
+                        <div className="formula-input-group">
+                            <label>Fórmula en LaTeX:</label>
+                            <input
+                                type="text"
+                                className="formula-input"
+                                value={newFormula}
+                                onChange={(e) => setNewFormula(e.target.value)}
+                                placeholder="Ej: a^2 + b^2 = c^2"
+                                onKeyPress={(e) => e.key === 'Enter' && addFormula()}
+                            />
+                            <button className="btn btn-primary" onClick={addFormula} style={{marginTop: '10px'}}>
+                                Agregar Fórmula LaTeX
+                            </button>
+                        </div>
+
+                        {newFormula && (
+                            <div className="formula-preview">
+                                <strong>Vista previa:</strong>
+                                {renderLatex(newFormula)}
+                            </div>
+                        )}
+
+                        <div style={{marginTop: '20px', padding: '15px', background: 'white', borderRadius: '6px'}}>
+                            <label className="file-upload-btn">
+                                📷 O subir imagen de fórmula
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={addFormulaImage}
+                                />
+                            </label>
+                            <div style={{marginTop: '10px', fontSize: '12px', color: '#666'}}>
+                                <strong>Ejemplos LaTeX:</strong><br/>
+                                • Exponente: x^2 o x^{10}<br/>
+                                • Fracción: \frac{"{a}"}{"{b}"}<br/>
+                                • Raíz: \sqrt{"{x}"} o \sqrt[3]{"{x}"}<br/>
+                                • Suma: \sum_{"{i=1}"}^{"{n}"}<br/>
+                                • Integral: \int_{"{a}"}^{"{b}"}<br/>
+                                • Griegos: \alpha, \beta, \gamma, \Delta<br/>
+                                • Operadores: \times, \div, \pm, \neq, \leq, \geq
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="formulas-list">
+                        {formulas.map(formula => (
+                            <div key={formula.id} className="formula-card">
+                                <button className="delete-formula" onClick={() => deleteFormula(formula.id)}>
+                                    Eliminar
+                                </button>
+                                <h4 style={{marginBottom: '15px', color: '#4CAF50'}}>{formula.title}</h4>
+                                <div className="formula-content">
+                                    {formula.type === 'latex' ? (
+                                        renderLatex(formula.latex)
+                                    ) : (
+                                        <img src={formula.image} alt="Fórmula" className="formula-image" />
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {formulas.length === 0 && (
+                        <div className="no-content">
+                            <p>No hay fórmulas guardadas</p>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
